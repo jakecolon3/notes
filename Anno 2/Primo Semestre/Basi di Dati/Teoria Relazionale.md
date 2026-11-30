@@ -341,7 +341,7 @@ $$ $G$ quindi è: $$
 G = \bigcup_{i=1}^k \pi_{R_i}(F).
 $$
 
-Quindi per verificare se una decomposizione preserva $F$ dobbiamo verificare $F\equiv G$. Però abbiamo definito $pi_{R_i}$ usando $F^+$, quindi non possiamo calcolarlo in modo efficiente.
+Quindi per verificare se una decomposizione preserva $F$ dobbiamo verificare $F\equiv G$. Però abbiamo definito $\pi_{R_i}$ usando $F^+$, quindi non possiamo calcolarlo in modo efficiente.
 
 Possiamo però usare il lemma visto sopra: $G^+\subseteq F^+ \iff G\subseteq F^+$. $G\subseteq F^+$ è sempre vero per come è costruito $G$. Dobbiamo verificare $F\subseteq G^+$ per soddisfarre la definizione di equivalenza: $F^+ = G^+$. Per il lemma di chiusura, si ha che $X\to Y\in G^+\iff Y\subseteq X^+_G$. In questo modo possiamo controllare se ogni $X\to Y\in F$ appartiene a $G^+$ calcolando la chiusura di $X$ rispetto a $G^+$. Se vero, abbiamo dimostrato $F^+=G^+$.
 
@@ -366,3 +366,86 @@ Algoritmo per calcolare $X_G^+$ partendo da $F$: $$
 &\ \ \ \ \text{return } Z
 \end{align}
 $$
+
+## Join senza perdita
+
+> Una decomposizione $\rho$ ha un *join senza perdita* (JSP) se, per ogni $r$ istanza **legale** dello schema di partenza: $$
+r = \pi_{R_1}(r)\bowtie \pi_{R_2}(r)\bowtie ...\bowtie \pi_{R_k}(r)=m_\rho(r).
+$$
+
+Alcune proprietà di $m_\rho(r)$:
+1. $r\subseteq m_\rho(r)$.
+2. $\pi_{R_i}(r)=\pi_{R_i}(m_\rho(r))$ per ogni sottoschema $R_i$ (quindi le eventuali tuple aggiuntive sono parti di tuple esistenti in $R$).
+3. $m_\rho(r)=m_\rho(m_\rho(r))$ (segue dal punto 2.).
+
+## Verifica JSP
+
+Vediamo un algoritmo per verificare se una decomposizione ha join senza perdita in tempo polinomiale.
+
+Dovremmo verificare che ogni istanza legale sia uguale a $m_\rho(r)$. Ma invece di verificarle tutte, possiamo verificarne solo una che in qualche modo è rappresentativa delle possibili istanze legali di $R$.
+$$
+\begin{align}
+&\text{JSP}(R, F, \rho) \to \text{bool}: \\
+&\ \ \ \ \ T=\text{tabella } |R|\times |\rho| \\
+&\ \ \ \ for\ A_j\in col(T): \\
+&\ \ \ \ \ \ \ \ for\ i\in A_j: \\
+&\ \ \ \ \ \ \ \ \ \ \ \ if\ A_j\in R_i\ then\ T[i][j]=a \\
+&\ \ \ \ \ \ \ \ \ \ \ \ else\ T[i][j]=b_i \\
+&\ \ \ \ do: \\
+&\ \ \ \ \ \ \ \ for\ X\to Y\in F: \\
+&\ \ \ \ \ \ \ \ \ \ \ \ for\ t_1,t_2\in T: \\
+&\ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ if\ t_1[X]=t_2[X]\land t_1[Y]\not=t_2[Y]: \\
+&\ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ for\ A_j\in Y: \\
+&\ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ if\ t_1[A_j]=a\ then\ t_2[A_j]=a \\
+&\ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ else\ t_1[A_j]=t_2[A_j] \\
+&\ \ \ \ while\ T\text{ non è legale} \\
+&\ \ \ \ if\ (a,...,a)\in T\ then\ return\ true \\
+&\ \ \ \ else\ return\ false
+\end{align}
+$$
+
+### Esempio esecuzione:
+
+$R=ABCDE, F=\{C\to D, AB\to E, D\to B\}, \rho = \{AC, ADE, CDE, AD, B\}$
+
+$T$ iniziale:
+
+| r | A | B | C | D | E |
+| - | - | - | - | - | - |
+|AC | a |b1 | a |b2 |b1 |
+|ADE| a |b2 |b2 | a | a |
+|CDE|b3 | a | a | a | a |
+|AD | a |b4 |b4 | a |b4 |
+| B |b5 | a |b5 |b5 |b5 |
+
+Primo ciclo:
+- $C\to D$
+    $t_1[D]=a$
+- $AB\to E$
+    Nessuna uguale su $AB$
+- $D\to B$
+    $t_{1-4}[B]=b_1$
+
+| r | A | B  | C | D | E |
+| - | - | -- | - | - | - |
+|AC | a |*b1*| a |*a*|b1 |
+|ADE| a |*b1*|b2 | a | a |
+|CDE|b3 |*b1*| a | a | a |
+|AD | a |*b1*|b4 | a |b4 |
+| B |b5 |*b1*|b5 |b5 |b5 |
+
+Secondo ciclo:
+- $C\to D$
+- $AB\to E$
+    $t_1[E]=t_4[E]=a$
+- $D\to B$
+
+| r | A | B | C | D | E |
+| - | - | - | - | - | - |
+|AC | a |b1 | a | a |*a*|
+|ADE| a |b1 |b2 | a | a |
+|CDE|b3 |b1 | a | a | a |
+|AD | a |b1 |b4 | a |*a*|
+| B |b5 |b1 |b5 |b5 |b5 |
+
+Dopo questo $T$ è legale e non compare la tupla $(a,...,a)$, quindi il risultato è $false$.
