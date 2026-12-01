@@ -429,6 +429,18 @@ Contigous array of inode slots (64 in our case). Slot 0 is reserved as invalid, 
 
 The inode and data bitmaps are arrays of singular bits. Each bit is 1 if the object is allocated, 0 otherwise. In the inode bitmap, bit $n$ refers to inode $n$. In the data bitmap, bit $n$ refers to block $n + 7$ (offsets by the size of the metadata).
 
+To find if inode $i$ is free, we read byte $i/8$'s $i \mod 8$th bit.
+
+A freshly formatted disk will have only bits 0, 1, and 2 set. 0 and 1 are reserved, 2 is the root directory.
+
+To allocate a new inode, scan the bitmap until the first unset bit, then set it to 1.
+
+Allocating blocks in the data bitmap is the same, just with an offset. Though there are multiple allocation policies: instead of always allocating the first free blocks, filesystems often prefer blocks near the file's inode.
+
+Freeing a block is the same process but in reverse. A block is freed after `unlink` causes a file's link count to reach 0.
+
+Some filesystems use other ways to track free blocks instead of bitmaps.
+
 ### Superblocks
 
 The superblock is the first block read by the kernel when mounting the filesystem.
@@ -476,4 +488,41 @@ Each record has these fields:
 - File type
 - Name (will be as long as specified earlier)
 
+![A directory](./images/directory-inode-and-block.png)
 
+Sizes:
+![Directory entry field sizes](./images/directory-record-size.png)
+
+Deleting a file in a directory causes the `rec_len` field in the previous entry to be increased by the deleted entry's `rec_len`, leaving the gap as free. The free space can then be reused by new entries if they fit.
+
+Using `rec_len`, the filesystem can search inside the directory for the requested file. But a linear scan could be too slow for large directories; for this, ext3 and ext4 keep a hash tree index for large directories to lookup paths in logarithmic time.
+
+# Filesystem efficiency
+
+Considering the implementation, let's investigate the actual cost of using a filesystem.
+
+We'll count the number of block reads from disk. As a reminder, reading from disk is ~1000-100,000x (SSD/HDD respectively) slower than reading from RAM.
+
+Some rules for counting block accesses:
+1. The unit of accesses is 1 block (4kB in our example)
+2. A path walk starts at the root inode, stored in the supeblock
+3. Within one system call, a block is read at most once, then reused for successive accesses
+4. Modifications to a block are written once at the end of the call
+5. The inode of an open file sits in memory until it is closed
+6. No caching (for now)
+
+## Reading a file
+
+First we need to walk the file path. The process for looking up a path is:
+1. Read the inode of the current directory
+2. Read the data block
+3. Search for the next step in the path
+4. Repeat until the file is found
+
+So, we have 2 reads for each directory in the path (inode block and data block), then one more for the target file's inode. So, for the path `/home/jake/notes.txt`, we need *at most* 7 block accesses (to just open the file); it could be less if some of the inodes share a block. After this, the file's inode will stay in memory until it is closed.
+
+Just opening the file took <= 7 drive reads. We can see this scales with the "depth" of the path.
+
+If the contents of the file fit in a single block, a full `read` will only cost an extra block read, totaling <= 8. Otherwise, the cost depends on the level of indirection of the requested byte: each level adds a block access.
+
+Closing the file only frees the inode from memory, and so costs no extra reads.

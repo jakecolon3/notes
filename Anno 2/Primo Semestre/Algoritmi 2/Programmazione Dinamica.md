@@ -48,3 +48,43 @@ def file(s: List, n: int = len(s), c: int):
 Dalla tabella calcolata in questo modo possiamo anche trovare il sottoinsieme di file: torna indietro nella colonna finchè non trovi un valore diverso, poi torna indietro di $[1, s_i]$ e ripeti, prendendo i file se il numero cambia.
 
 ![Trovare il sottoinsieme](./images/spazio-file-sottoinsieme.jpg)
+
+---
+
+Una generalizzazione di questo problema è il problema dello zaino.
+
+Ci sono $n$ oggetti, ognuno con valore $v_i$ e peso $p_i$. Trovare il sottoinsieme di oggetti con peso minore o uguale alla capacità dello zaino $C$ che massimizza la somma dei valori degli oggetti.
+
+Costruiamo la matrice. Questa volta per gli oggetti partiamo da 0, quindi la matrice sarà $(n+1)\times C$. $m[i,j] =$ valore massimo del sottoinsieme composto dai primi $i$ oggetti con peso massimo $j$.
+
+Come prima, la prima riga contiene tutti 0. Per calcolare $m[i,j]$ ci sono 2 casi: aggiungo l'oggetto $i$ o no. Se non lo aggiungo allora $m[i,j]=m[i-1,j]$. Altrimenti $m[i,j]=m[i-1,j-p_i]+v_i$. Lo scelgo quando $p_i\leq j$.
+
+Per massimizzare scelgo il massimo tra le 2 possibilità (se posso aggiungerlo e quindi $p_i\leq j$, altrimenti scelgo $m[i-1,j]$): $m[i,j]=\max(m[i-1,j],m[i-1,j-p_i]+v_i])$.
+
+```python
+def zaino(c: Capacità, n: NOggetti, v: Valori, p: Pesi):
+    m = [[0] * c] * (n+1)
+    for i in range(1, n+1):
+        for j in range(c):
+            m[i][j] = m[i-1][j]
+            if p[i] <= j and m[i-1][j-p[i]] + v[i]:
+                m[i][j] = m[i-1][j-p[i]] + v[i]
+    return m[n][c]
+# O(n*c)
+```
+Possiamo calcolare il sottoinsieme nello stesso modo del problema precedente.
+
+Il problema dello zaino è un esempio di problemi *NP-complete*, cioè che non hanno soluzione in tempo polinomiale. L'algoritmo che abbiamo scritto sembra funzionare in tempo polinomiale, ma veramente l'input ha grandezza *in bit* $\log_2(C)\cdot 2n$, dato che $C$ è il numero massimo che dobbiamo memorizzare, e quindi ogni numero richiede almeno $\log_2(C)$ bit per memorizzarlo. La complessità è quindi *esponenziale* rispetto alla grandezza dell'input ($C = 2^{\log_2(C)}$).
+
+```python
+def slicemax(a):
+    n = len(a)
+    sol = [0] * n
+    sol[0] = a[0] if a[0] > 0 else 0
+    for i in range(1, n):
+        if sol[i-1] + a[i] > sol[i-1]:
+            sol[i] = sol[i-1] + a[i]
+        else:
+            sol[i] = 0
+    return max(sol)
+```
