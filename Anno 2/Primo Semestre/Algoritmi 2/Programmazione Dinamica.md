@@ -88,3 +88,11 @@ def slicemax(a):
             sol[i] = 0
     return max(sol)
 ```
+
+Se esiste una soluzione per un problema NP-completo la cui complessità dipende da un'altro algoritmo, allora anche quell'altro algoritmo deve essere NP-completo.
+
+# Cammino più lungo
+
+todo
+
+
