@@ -526,3 +526,96 @@ Just opening the file took <= 7 drive reads. We can see this scales with the "de
 If the contents of the file fit in a single block, a full `read` will only cost an extra block read, totaling <= 8. Otherwise, the cost depends on the level of indirection of the requested byte: each level adds a block access.
 
 Closing the file only frees the inode from memory, and so costs no extra reads.
+
+## Writing a file
+
+Writing or creating a file costs more than reading.
+
+To create a new file, the kernel must add an inode table entry, change a bit in the inode bitmap, add the file's name to its containing directory's data block, and change the directory's modification time. Modifications to the metadata structures are done at the same time at the end.
+
+To write to an opened file, it must (potentially) allocate a new block in the data bitmap, write to the data block, and change the file's inode.
+
+### Creating the file
+
+Steps:
+1. Find the directory
+    Same cost we saw with reading, except we don't need to access the file's data, so we don't add the last read.
+2. Choose an inode
+    **Read** the bitmap, find the first 0 bit, and set it. Then we need to **read** the entire block that the inode will be written to, since to write just one inode we need to write the whole block.
+3. Update data structures
+    Create the new inode entry in memory, **read** the parent directory's inode **and** data block, add the file name to it and update the `rec_len` field of the last record, and update the parent inode's modification time. Reminder that these modifications are only in memory for now.
+4. Write modified blocks
+    Will cost 1 write for each unique block modified in previous steps.
+
+### Writing data to the file
+
+Steps:
+1. Choose a data block
+    **Read** the data bitmap, find the first free bit(s) and set it, updating the file's block pointers. We're assuming the file is opened, so its inode is already in memory.
+2. Allocate and write blocks
+    No need to read the previous contents of the file since we are overwriting, so only costs the write. Also must update the inode.
+
+---
+
+Writes cost more, since to update metadata we must both read it and write it back.
+
+## Caching
+
+We've assumed a *cold start* on each filesystem call. Let's now see how caching recently used blocks can reduce the number of disk operations needed for the filesystem.
+
+The kernel checks the [page cache](<./Persistence.md#The page cache>) first to check if a block is already in memory. If it isn't, it reads from disk and adds it. The page cache holds every type of block: inodes, bitmaps, data.
+
+This works very well for files in the same directory opened sequentially: the entire path up to the file will already be in cache, and so the only read needed is the file's inode.
+
+There are also 2 other caches used for filesystem operation:
+- Inode cache
+    Holds *decoded* inodes for currently and recently opened files
+- Dentry (directory entry) cache
+    Holds (directory inode, file name) to inode number pairs
+
+Usually, when the cache is full, the least recently used page is evicted.
+
+### Write buffering
+
+Another strategy to reduce disk operation is *write buffering*: the `write` call only writes to cache. Another process will then write all dirty cache pages at once at a later point.
+
+This reduces writes when modifying the same block multiple times, and also increases the process' CPU time, since `write` doesn't block.
+
+The downside is that buffered writes aren't yet made persistent, potentially causing data loss.
+
+There are ways to ensure that data gets written to disk immediately:
+- `fsync(fd)`
+    Once this returns, `fd`'s data and metadata is on disk.
+- `fdatasync(fd)`
+    Once this returns, `fd`'s data is on disk.
+- `O_SYNC`/`O_DSYNC` options
+- `sync`/`syncfs`
+
+## Filesystem inconsistencies
+
+A power loss can cause the filesystem to become inconsistent. For example, a call could have written the inode bitmap, but never actually created the inode in the inode table.
+
+![Some possible inconsistencies](./images/filesystem-inconsistencies.png)
+
+### `fsck`
+
+Linux has the `fsck` tool, which examines the filesystem's data structures to check for and repair inconsistencies.
+
+Some of the checks are:
+- Every inode marked used is reachable from a directory, and every directory entry leads to a used inode
+- Every link count is correct
+- Every block belongs to at most one file
+
+Since this must read all metadata on disk, `fsck`'s cost scales with the disk's size.
+
+### The journal
+
+A way to prevent inconsistencies is the *journal*.
+
+An area of the disk is reserved as the journal. Every time a read is initiated, the kernel writes a piece of data marking the start of a transaction to the journal together with the blocks which need to be written, and then an indicator that the transaction is finished. After that, it writes the blocks to their final destination on disk. Then the data written to the journal is freed so that it can be reused.
+
+If the crash happens before the transaction end indicator, the transaction is ignored. If it happens TODO
+
+Obviously, this means doubling the cost of writes.
+
+todo: last bit of filesystem implementation II#Section 5
