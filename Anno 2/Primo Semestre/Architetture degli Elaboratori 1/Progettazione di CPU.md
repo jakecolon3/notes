@@ -51,9 +51,11 @@ Le istruzioni dovranno avere grandezze pari alla grandezza di parola: in parole 
 
 Ci sono 2 tipi di istruzioni:
 - R
-    3 registri in input.
+    3 registri in input. Il risultato va nel terzo registro
 - I (immediate)
-    2 registri di input + una costante.
+    2 registri di input + una costante. Il secondo registro conterrà il risultato oppure può contenere un dato, in base all'operazione
+
+![Istruzioni codificate](./images/16-bit-instructions.png)
 
 Un set di istruzioni minimo potrebbe essere:
 - `ADD` (R)
