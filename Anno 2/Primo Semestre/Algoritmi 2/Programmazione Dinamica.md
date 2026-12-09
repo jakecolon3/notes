@@ -95,4 +95,42 @@ Se esiste una soluzione per un problema NP-completo la cui complessità dipende 
 
 todo
 
+---
 
+# Scheduling processi
+
+Problema:  
+Progetto diviso in processi $x_1,...,x_n$. Il processo $x_i$ richiede tempo $t_i$ per completare, può dipendere da un'altro progetto $x_j$, e ha una scadenza $T_{ij}$ (tempo massimo tra l'inizio del processo $j$ e l'inizio del processo $i$). Una soluzione deve quindi soddisfare i vincoli:
+1. $m_i\geq m_j+t_j$
+2. $m_i\leq m_j+T_{ij}$
+Dove $m_i$ è il tempo di completamento del processo $i$.
+
+Possiamo osservare che se $t_j>T_{ij}$ allora non esiste una soluzione. Logicamente se un processo richiede più tempo per essere completato di quanto ha a disposizione per rispettare la deadline, allora non esiste un'ordinamento che rispetta la deadline. Inoltre, se esiste una soluzione con tutti i $m_1,...,m_n$ che rispettano i vincoli, allora la soluzione con $m_1+\delta,...,m_n+\delta$ e $\delta\in \mathbb{R}$ rispetta tutti i vincoli.
+
+Possiamo riscrivere i vincoli come $m_i-m_j\leq b_{ij}$, con $b_{ij} = \pm \{t_j\lor T_{ij}\}$ in base a quale vincolo stiamo riscrivendo.
+
+Ora abbiamo un elenco di vincoli del tipo $z_i-z_j\leq b_{ij}$, con $z_i,z_j\in \mathbb{R}$. Osserviamo che se esiste una soluzione $\bar z_1,...,\bar z_n\in \mathbb{R}$ che rispetta tutti i vincoli, allora esiste un tempo di inizio $m_i$ per il processo $x_i$ che rispetta tutti i vincoli e con $m_i\geq 0$, con minimo $m_i=0$. Questo segue dall'osservazione che possiamo aggiungere un $\delta$ mantenendo la validità della soluzione (il delta è il minimo $\bar z_i$ invertito).
+
+Definiamo quindi un grafo composto dai vertici $1,...,n$, con archi con peso $b_{ij}$ che vanno dal vertice $j$ al vertice $i$. In questo modo, la soluzione sarà un cammino che parte dal nodo start e che visita tutti i nodi con peso minimo.
+
+Osserviamo che se non esiste una soluzione, allora ci sarà un ciclo con peso totale negativo. Vale anche l'opposto: se esiste un ciclo con peso negativo, allora non esiste una soluzione. Infatti scrivendo tutti i vincoli del ciclo si otterrà un sistema dove la somma dei termini a sinistra è 0 (si cancellano), ma la somma dei $b_{ij}$ è positiva.
+
+Per trovare il cammino minimo non possiamo usare Dijkstra, dato che ci sono anche archi negativi. Possiamo usare lo stesso metodo che abbiamo usato per il cammino di peso massimo. Quell'algoritmo richiedeva che il grafo fosse aciclico. Ma dato che assumiamo che non ci sono cicli negativi, allora il cammino minimo che arriva al nodo $v$ sicuramente non passa per il ciclo visto che può solo aggiungere peso. Questo però cambia la definizione della matrice costruita dall'algoritmo: ora $m[k,v]$ è "il peso minimo di un cammino da `start` a $v$ con $\leq k$ archi" (sicuramente non passa per il ciclo ma non fa sempre il cammino più corto).
+
+Quest'algoritmo è l'algoritmo di *Bellman-Ford*.
+```python
+def bellman_ford(g: Grafo, start: Nodo, w: Pesi, x: Nodo):
+    n = len(g.nodi)
+    m = [[0] * n ] * n
+    for v in g.vertici:
+        m[0][v] = None
+    m[0][start] = 0
+    for k in range(1, n-1):
+        for v in g.vertici:
+            for uv in v.archi_entranti:
+                if m[k-1][n] is not None and m[k][v] > m[k-1][u] + w(uv):
+                    m[k][v] = m[k-1][u] + w(uv)
+    return m[n-1][x]
+```
+
+La soluzione è quindi il cammino trovato da questo algoritmo, sommando ai tempi iniziali l'inverso del valore minimo.
