@@ -449,3 +449,45 @@ Secondo ciclo:
 | B |b5 |b1 |b5 |b5 |b5 |
 
 Dopo questo $T$ è legale e non compare la tupla $(a,...,a)$, quindi il risultato è $false$.
+
+# Algoritmo di decomposizione
+
+Quest'algoritmo prende uno schema $R$ e una copertura minimale $F$, e ritorna una decomposizione $\rho$ con un join senza perdita ed ogni sottoschema in 3NF.
+
+$$
+\begin{align}
+&\text{decomposizione}(R, F:\text{ Copertura minimale}) \to \rho: \\
+&\ \ \ \ \ \rho = \emptyset \\
+&\ \ \ \ \ \text{for each } X\to A_1,...,X\to A_h\in F:\\
+&\ \ \ \ \ \ \ \ \ \ \text{applica unione e sostituisci dip.ze con } X\to A_1A_2...A_h \\
+&\ \ \ \ \ \text{for each } X\to Y\in F: \\
+&\ \ \ \ \ \ \ \ \ \ \rho := \rho\cup\{XY\} \\
+&\ \ \ \ \ \text{while } \exists R_i\subsetneq R_j\ |\ R_i,R_j\in \rho: \\
+&\ \ \ \ \ \ \ \ \ \ \text{elimina } R_i\in \rho \\
+&\ \ \ \ \ \text{se nessun } R_i\in \rho \text{ è superchiave}: \\
+&\ \ \ \ \ \ \ \ \ \ \rho := \rho\cup \{K\} \text{ con $K$ chiave} \\
+&\ \ \ \ \ \text{return } \rho
+\end{align}
+$$
+
+## Dimostrazione
+
+Vogliamo dimostrare:
+> La decomposizione $\rho$ trovata con l'algoritmo sopra è tale che:
+> 1. Ogni schema sottoschema $R_i\in \rho$ è in 3NF
+> 2. $\rho$ preserva $F$
+> 3. $\rho$ ha un join senza perdita
+
+### 2.
+
+Sia $X\to A\in F$ ($F$ è in copertura minimale). Considero lo schema $R_i\in \rho := XAY\Rightarrow X\to A\in \pi_{R_i}(F) = \{V\to W\in F^+\ |\ V,W\in R_i\}\subseteq G\subseteq G^+$ CVD.
+
+### 1.
+
+Sia $R_i\in \rho.$ Dato che $R_i$ è ottenuto dall'algoritmo e $X\to A_1...A_h\in F$ allora $R_i=XA_1...A_h$. Si ha che $X$ è sicuramente chiave. Sia $V\to B\in \pi_{R_i}(F)$ con $B\not\in V$.
+- Se $B\in X\Rightarrow B$ è primo e quindi questa dipendenza non viola la 3NF.
+- Se $B\not\in X\Rightarrow B=A_i$. Si ha quindi $V\to A_i$. Vogliamo che $V$ sia superchiave. Allora per assurdo supponiamo che $V\not\supseteq X$. Possiamo scrivere $V$ come $YA_1...A_k\Rightarrow Y\to A_i\in F^+$ con $Y\subsetneq X\Rightarrow F$ non è copertura minimale $\to\leftarrow$.
+
+### 3.
+
+Non la dimostriamo.
