@@ -98,7 +98,7 @@ It does this by tracking every process' CPU time (`vruntime` counter) and always
 
 The value that tracks a process' runtime is its `vruntime`, measured in nanoseconds. A process' `vruntime` counter gets incremented like this:
 $$
-\text{vruntime} += \Delta t\cdot\frac{W_0}{w_i}
+\text{vruntime} \mathrel{+}= \Delta t\cdot\frac{W_0}{w_i}
 $$
 Where $\Delta t$ is the time the process ran, $W_0$ is the baseline process weight (weight of a process with "nice" value = 0; equal to 1024), and $w_i$ is the weight of the process.
 
