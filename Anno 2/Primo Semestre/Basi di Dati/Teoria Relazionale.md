@@ -152,11 +152,15 @@ Dato che calcolare $F^A$ richiede tempo esponenziale, vogliamo un algoritmo che 
 
 Input: $R$ schema, $F$ dipendenze funzionali, $X\subseteq R$. Output: $X^+_F$.
 ```
+todo: riscrivi con latex
 Z := X;
-S := {A | Y -> V in F and A in D and Y subset Z};
+S := {}
+for Ri in rho:
+    S = S union chiusura(Z intersect Ri, F) intersect Ri
 while not S subset Z
-    Z := Z union S;
-    S := {A | Y -> V in F and A in V and Y subset Z};
+    Z = Z union S;
+    for Ri in rho:
+        S = S union chiusura(Z intersect Ri, F) intersect Ri
 return Z;
 ```
 
@@ -386,10 +390,10 @@ Dovremmo verificare che ogni istanza legale sia uguale a $m_\rho(r)$. Ma invece 
 $$
 \begin{align}
 &\text{JSP}(R, F, \rho) \to \text{bool}: \\
-&\ \ \ \ \ T=\text{tabella } |R|\times |\rho| \\
-&\ \ \ \ for\ A_j\in col(T): \\
-&\ \ \ \ \ \ \ \ for\ i\in A_j: \\
-&\ \ \ \ \ \ \ \ \ \ \ \ if\ A_j\in R_i\ then\ T[i][j]=a \\
+&\ \ \ \ T=\text{tabella } |R|\times |\rho| \\
+&\ \ \ \ for\ R_i\in \rho: \\
+&\ \ \ \ \ \ \ \ for\ A_j\in attributi(R): \\
+&\ \ \ \ \ \ \ \ \ \ \ \ if\ A\in R_i\ then\ T[i][j]=a \\
 &\ \ \ \ \ \ \ \ \ \ \ \ else\ T[i][j]=b_i \\
 &\ \ \ \ do: \\
 &\ \ \ \ \ \ \ \ for\ X\to Y\in F: \\

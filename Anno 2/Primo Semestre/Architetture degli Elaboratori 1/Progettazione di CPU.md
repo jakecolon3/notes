@@ -67,9 +67,30 @@ Un set di istruzioni minimo potrebbe essere:
 - `ST` (I)
 - `BEQ` (I)
 
-Il ciclo di esecuzione di un'istruzione è:
+Il ciclo di esecuzione di un'istruzione è (alcune istruzioni saltano dei passaggi):
 1. Fetch
+    Leggi l'istruzione dalla ROM
 2. Decode
+    Leggi i registri e setta i bit di controllo dell'ALU
 3. Execute
+    L'ALU esegue il calcolo
 4. Memory
+    Leggi o scrivi su memoria
 5. Write-back
+    Scrivi il risultato nel register file (una memoria multi-porta)
+
+Un processore *single-cycle* esegue tutte e 5 le fasi in un singolo colpo di clock.
+
+Se settiamo `r0` sempre uguale a 0, possiamo realizzare queste operazioni:
+- `NOP`
+    `ADD r0, r0, r0`, non fa nulla
+- `MOV rd, rd`
+    `ADD rd, rs, r0`, sposta `rs` in `rd`
+- `JMP offset`
+    `BEQ r0, r0, offset`, fa un salto senza condizione
+- `HALT`
+    `BEQ r0, r0, -1`, salta a sè stessa
+
+Le istruzioni vanno poi codificate in una sequenza di bit.
+
+
